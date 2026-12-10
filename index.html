@@ -503,15 +503,17 @@ function render(){renderKind();renderPacks();if(S.packOpen&&!S.open)renderPack()
   const all=mine_kind();const vistos=all.filter(f=>f.status==='visto');
   $('#n-quero').textContent=all.length-vistos.length;$('#n-visto').textContent=vistos.length;$('#n-avaliar').textContent=vistos.filter(f=>!val(mine(f.id))).length;
   {const tabs=$('#tabs');tabs.querySelectorAll('.tab.p').forEach(x=>x.remove());
-   for(const[uid,nm]of pessoas()){const n=pessoal(uid).filter(f=>f.status==='visto'&&!val(casal(f.id))).length;const b=document.createElement('button');b.className='tab p';b.type='button';b.setAttribute('role','tab');b.dataset.t='p:'+uid;b.innerHTML=`<span class="pav">${esc(ini(nm))}</span>${esc(String(nm).split(' ')[0])}<i>${pessoal(uid).length}</i>`;if(n)b.title=n+' para avaliar';tabs.appendChild(b)}
+   for(const[uid,nm]of pessoas()){const n=pessoal(uid).filter(f=>f.status==='visto'&&!val(casal(f.id))).length;const b=document.createElement('button');b.className='tab p';b.type='button';b.setAttribute('role','tab');b.dataset.t='p:'+uid;b.innerHTML=`<span class="pav">${esc(ini(nm))}</span>${esc(String(nm).split(' ')[0])}<i>${[...S.films.values()].filter(f=>f.dono===uid).length}</i>`;if(n)b.title=n+' para avaliar';tabs.appendChild(b)}
    if(tabUid()&&!S.perfis[tabUid()])S.tab='quero'}
   document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.t===S.tab));
   $('#draw').style.display=S.tab==='quero'?'':'none';
   renderHero();renderRibbon();renderDuo();
   const l=list();setTimeout(()=>{for(const f of [...l,...S.films.values()])if(f.tmdb_id&&provCached(f)===undefined)provFetch(f)},400);
   if(!l.length){
-    const msg=S.q?['Nada encontrado','Tente outra busca.']:tabUid()?(tabUid()===S.user.id?[`Seu espaço individual de ${W().uns}`,`Toque no + para adicionar ${W().um==='série'?'uma série':'um filme'} que você viu ou quer ver sem ${nome(pessoas().find(p=>p[0]!==S.user.id)?.[0])||'o seu amor'}.`]:[`${nome(tabUid())} ainda não adicionou nada aqui`,'Os títulos individuais dele aparecem nesta aba.']):S.tab==='quero'?['A fila está vazia',`Adicione ${W().o} próxim${W().o} ${W().um} que vocês querem ver.`]:S.tab==='visto'?[`Nenhum${W().o==='a'?'a':''} ${W().um} assistid${W().o} ainda`,`Marque ${W().um==='série'?'uma':'um'} da fila como assistid${W().o}, ou adicione ${W().um==='série'?'uma':'um'} que já viram.`]:['Tudo avaliado',`Não falta nenhum${W().o==='a'?'a':''} ${W().um} para avaliar.`];
-    $('#grid').innerHTML=`<div class="empty"><b>${msg[0]}</b>${msg[1]}</div>`;return;
+    const msg=S.q?['Nada encontrado','Tente outra busca.']:tabUid()?(tabUid()===S.user.id?[`Seu espaço individual de ${W().uns}`,`Toque no + para adicionar ${W().um==='série'?'uma série':'um filme'} que você viu ou quer ver sem ${nome(pessoas().find(p=>p[0]!==S.user.id)?.[0])||'o seu amor'}.`]:[`${nome(tabUid())} ainda não tem ${W().uns} aqui`,'Os títulos individuais e as recomendações aparecem nesta aba.']):S.tab==='quero'?['A fila está vazia',`Adicione ${W().o} próxim${W().o} ${W().um} que vocês querem ver.`]:S.tab==='visto'?[`Nenhum${W().o==='a'?'a':''} ${W().um} assistid${W().o} ainda`,`Marque ${W().um==='série'?'uma':'um'} da fila como assistid${W().o}, ou adicione ${W().um==='série'?'uma':'um'} que já viram.`]:['Tudo avaliado',`Não falta nenhum${W().o==='a'?'a':''} ${W().um} para avaliar.`];
+    const ok=S.kind==='filme'?'serie':'filme';const k0=S.kind;S.kind=ok;let no=0;try{no=list().length}finally{S.kind=k0}
+    const dica=no?`<button class="btn rose" data-kind="${ok}" type="button" style="margin-top:18px">Ver ${no} ${ok==='serie'?(no>1?'séries':'série'):(no>1?'filmes':'filme')} aqui</button>`:'';
+    $('#grid').innerHTML=`<div class="empty"><b>${msg[0]}</b>${msg[1]}${dica}</div>`;return;
   }
   $('#grid').innerHTML=l.map((f,i)=>{const a=avg(f.id);
     const flag=f.recomendado_por&&f.status!=='visto'?`<span class="badge r">💌 de ${esc(String(nome(f.recomendado_por)).split(' ')[0])}</span>`:f.status==='visto'&&!val(mine(f.id))?'<span class="badge r">Avaliar</span>':'';
@@ -906,7 +908,7 @@ init();
 }
 
 /* atualização automática: se a versão publicada for outra, recarrega sozinho */
-const BUILD='b1796869974';
+const BUILD='b1796870146';
 (()=>{const check=async()=>{try{const t=await(await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
     const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!S.open&&!document.querySelector('.ov.on'))location.replace(location.pathname+'?u='+m[1])}catch(_){}};
   setTimeout(check,1500);setInterval(check,5*60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
