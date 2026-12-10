@@ -762,20 +762,20 @@ const PACKS={doomsday:{nome:'Rumo a Vingadores: Doomsday',curto:'Maratona Doomsd
 /* maratonas: os filmes de um pacote, na ordem certa */
 const packFilms=k=>PACKS[k].filmes.map(([t,y],i)=>({i,t,y,f:[...S.films.values()].find(f=>!f.dono&&kindOf(f)==='filme'&&norm(f.original||f.titulo)===norm(t)&&Math.abs((f.ano||0)-y)<=1)}));
 function renderPacks(){const el=$('#packs');if(!el)return;
-  if(tabUid()||S.kind!=='filme'){el.innerHTML='';return}
-  el.innerHTML=Object.keys(PACKS).map(k=>{const l=packFilms(k);const tem=l.filter(x=>x.f);if(!tem.length)return'';const v=tem.filter(x=>x.f.status==='visto').length;
-    return`<button type="button" class="packbtn" data-pack="${k}"><span class="pk">🎬</span><span class="pt"><b>${esc(PACKS[k].curto)}</b><small>${v} de ${l.length} assistidos · na ordem certa</small></span><span class="pbar"><i style="width:${Math.round(v/l.length*100)}%"></i></span><span class="car">›</span></button>`}).join('')}
+  if(tabUid()){el.innerHTML='';return}
+  el.innerHTML=Object.keys(PACKS).map(k=>{const l=packFilms(k);const tem=l.filter(x=>x.f);const v=tem.filter(x=>x.f.status==='visto').length;
+    return`<button type="button" class="packbtn" data-pack="${k}"><span class="pk">🎬</span><span class="pt"><b>${esc(PACKS[k].curto)}</b><small>${tem.length?`${v} de ${l.length} assistidos · na ordem certa`:'Toque para ver a lista e adicionar os filmes'}</small></span><span class="pbar"><i style="width:${Math.round(v/l.length*100)}%"></i></span><span class="car">›</span></button>`}).join('')}
 function renderPack(){const k=S.packOpen;if(!k)return;const P=PACKS[k];const l=packFilms(k);const v=l.filter(x=>x.f?.status==='visto').length;const prox=l.find(x=>x.f&&x.f.status!=='visto');const falta=l.filter(x=>!x.f).length;
   $('#pack').innerHTML=`<button class="x" data-close aria-label="Fechar">×</button>
   <div class="pad" style="padding-top:28px"><p class="lab" style="margin:0 0 6px">Maratona</p><h2 style="margin:0 0 6px">${esc(P.nome)}</h2>
   <p class="note" style="margin:0 0 12px">${esc(P.desc)}</p>
   <div class="prog" style="margin:0 0 6px"><i style="width:${Math.round(v/l.length*100)}%"></i></div><p class="note" style="margin:0 0 18px"><b style="color:var(--ink,#fff)">${v} de ${l.length}</b> assistidos${prox?` · próximo: <b style="color:var(--blush)">${esc(prox.f.titulo)}</b>`:v===l.length?' · maratona completa! 🎉':''}</p>
-  ${falta?`<p class="note">${falta} filme${falta>1?'s':''} ainda não ${falta>1?'estão':'está'} na lista de vocês. <a href="?importar=${k}" style="color:var(--blush)">Adicionar o que falta</a></p>`:''}
+  ${falta?`<p class="note">${falta} filme${falta>1?'s':''} ainda não ${falta>1?'estão':'está'} na lista de vocês. </p><button class="btn rose" data-imp="${k}" type="button" style="width:100%;justify-content:center;margin:0 0 16px">Adicionar ${falta>1?`os ${falta} filmes que faltam`:'o filme que falta'} em Queremos ver</button>`:''}
   <ol class="plist2">${l.map(x=>{const f=x.f;const st=!f?'falta':f.status==='visto'?'ok':x===prox?'prox':'';
     return`<li class="pi ${st}"><button type="button" ${f?`data-open="${esc(f.id)}"`:'disabled'}><span class="pn">${st==='ok'?'✓':x.i+1}</span><span class="pc">${f?poster(f,'w92'):''}</span><span class="pt"><b>${esc(f?f.titulo:x.t)}</b><small>${esc([f?.ano||x.y,f&&pubTxt(f),st==='ok'?'vimos':st==='prox'?'próximo':st==='falta'?'não está na lista':''].filter(Boolean).join(' · '))}</small></span></button></li>`}).join('')}</ol>
   <div class="row" style="margin:10px 0 30px"><button class="btn" data-close type="button" style="width:100%;justify-content:center">Fechar</button></div></div>`}
 function openPack(k){S.packOpen=k;renderPack();$('#ovPack').classList.add('on');$('#ovPack').scrollTop=0;document.body.style.overflow='hidden';pause(true)}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-pack]');if(b){openPack(b.dataset.pack);return}const o=e.target.closest('#pack [data-open]');if(o){openDet(o.dataset.open)}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pack]');if(b){openPack(b.dataset.pack);return}const o=e.target.closest('#pack [data-open]');if(o){openDet(o.dataset.open);return}const im=e.target.closest('[data-imp]');if(im){im.innerHTML='<span class="spin"></span>Adicionando…';importPack(im.dataset.imp).then(()=>{if(S.packOpen)renderPack()})}});
 async function importPack(k){
   const P=PACKS[k];if(S.busy)return;S.busy=true;toast(`Adicionando ${P.filmes.length} filmes…`);let n=0,ja=0;const falhou=[];const base=Date.now();
   try{await loadAll();
@@ -786,7 +786,7 @@ async function importPack(k){
         const d=await details(hit.id,'filme');const em=new Date(base-i*1000).toISOString();
         const{error}=await sb.from('filmes').insert({...d,dono:null,status:'quero',added_by:S.user.id,added_at:em,visto_em:null});if(error)throw error;n++;
       }catch(e){console.error(e);falhou.push(t)}}
-    S.kind='filme';S.tab='quero';S.hi=0;S.heroKey='';S.ribbonKey='';await loadAll();window.scrollTo({top:0});
+    if(!S.packOpen){S.kind='filme';S.tab='quero';S.hi=0;S.heroKey='';S.ribbonKey='';window.scrollTo({top:0})}await loadAll();
     toast(`${n} filmes adicionados em Queremos ver`+(ja?` · ${ja} já estavam`:'')+(falhou.length?` · não achei: ${falhou.join(', ')}`:''));
   }catch(e){fail(e)}finally{S.busy=false}
 }
@@ -906,7 +906,7 @@ init();
 }
 
 /* atualização automática: se a versão publicada for outra, recarrega sozinho */
-const BUILD='b1796869587';
+const BUILD='b1796869778';
 (()=>{const check=async()=>{try{const t=await(await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
     const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!S.open&&!document.querySelector('.ov.on'))location.replace(location.pathname+'?u='+m[1])}catch(_){}};
   setTimeout(check,1500);setInterval(check,5*60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
