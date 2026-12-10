@@ -497,7 +497,7 @@ function renderDuo(){
   $('#duo').innerHTML=ids.map(id=>`<span class="av" title="${esc(nome(id))}">${esc(ini(nome(id)))}</span>`).join('');
   $('#menuWho').textContent=S.user?`Conectada como ${S.user.email}`:'';
 }
-function renderKind(){for(const b of document.querySelectorAll('[data-kind]'))b.setAttribute('aria-selected',b.dataset.kind===S.kind);const c={filme:0,serie:0};for(const f of S.films.values())c[kindOf(f)]++;$('#k-filme').textContent=c.filme;$('#k-serie').textContent=c.serie;$('#addBtn span').textContent=S.kind==='serie'?'Adicionar série':'Adicionar filme';$('#q').placeholder=`Buscar ${S.kind==='serie'?'séries':'filmes'} na lista…`}
+function renderKind(){for(const b of document.querySelectorAll('[data-kind]'))b.setAttribute('aria-selected',b.dataset.kind===S.kind);const c={filme:0,serie:0};const pu_=tabUid();for(const f of S.films.values())if(pu_?f.dono===pu_:!f.dono)c[kindOf(f)]++;$('#k-filme').textContent=c.filme;$('#k-serie').textContent=c.serie;$('#addBtn span').textContent=S.kind==='serie'?'Adicionar série':'Adicionar filme';$('#q').placeholder=`Buscar ${S.kind==='serie'?'séries':'filmes'} na lista…`}
 function render(){renderKind();renderPacks();if(S.packOpen&&!S.open)renderPack();
   {const pu=tabUid();$('#subk').hidden=!pu;if(pu){const l=pessoal(pu),v=l.filter(f=>f.status==='visto');$('#s-quero').textContent=l.length-v.length;$('#s-visto').textContent=v.length;$('#s-avaliar').textContent=v.filter(f=>!val(mine(f.id))).length;for(const b of document.querySelectorAll('[data-sub]'))b.setAttribute('aria-selected',b.dataset.sub===S.sub)}}
   const all=mine_kind();const vistos=all.filter(f=>f.status==='visto');
@@ -757,10 +757,10 @@ document.addEventListener('click',e=>{if(e.target.closest('#importOld'))importOl
 
 
 /* pacotes de filmes para a lista do casal (link ?importar=<nome>) */
-const PACKS={doomsday:{nome:'Rumo a Vingadores: Doomsday',curto:'Maratona Doomsday',desc:'Os filmes que o Disney+ indica ver antes de Vingadores: Doomsday, em ordem de lançamento.',filmes:[['X-Men',2000],['X2',2003],['Captain America: The First Avenger',2011],['The Avengers',2012],['Avengers: Infinity War',2018],['Avengers: Endgame',2019],['Shang-Chi and the Legend of the Ten Rings',2021],['Spider-Man: No Way Home',2021],['Doctor Strange in the Multiverse of Madness',2022],['Black Panther: Wakanda Forever',2022],['Deadpool & Wolverine',2024],['Captain America: Brave New World',2025],['Thunderbolts*',2025],['The Fantastic Four: First Steps',2025]]}};
+const PACKS={doomsday:{nome:'Rumo a Vingadores: Doomsday',curto:'Maratona Doomsday',desc:'Os filmes que o Disney+ indica ver antes de Vingadores: Doomsday, em ordem de lançamento.',filmes:[['X-Men',2000],['X2',2003],['Captain America: The First Avenger',2011],['The Avengers',2012],['Avengers: Infinity War',2018],['Avengers: Endgame',2019],['Shang-Chi and the Legend of the Ten Rings',2021],['Spider-Man: No Way Home',2021],['Doctor Strange in the Multiverse of Madness',2022],['Black Panther: Wakanda Forever',2022],['Deadpool & Wolverine',2024],['Captain America: Brave New World',2025],['Thunderbolts*',2025],['The Fantastic Four: First Steps',2025,['The Fantastic 4: First Steps','Quarteto Fantástico: Primeiros Passos']]]}};
 
 /* maratonas: os filmes de um pacote, na ordem certa */
-const packFilms=k=>PACKS[k].filmes.map(([t,y],i)=>({i,t,y,f:[...S.films.values()].find(f=>!f.dono&&kindOf(f)==='filme'&&norm(f.original||f.titulo)===norm(t)&&Math.abs((f.ano||0)-y)<=1)}));
+const packFilms=k=>PACKS[k].filmes.map(([t,y,alt],i)=>{const nomes=[t,...(alt||[])].map(norm);return{i,t,y,f:[...S.films.values()].find(f=>!f.dono&&kindOf(f)==='filme'&&Math.abs((f.ano||0)-y)<=1&&(nomes.includes(norm(f.original))||nomes.includes(norm(f.titulo))))}});
 function renderPacks(){const el=$('#packs');if(!el)return;
   if(tabUid()){el.innerHTML='';return}
   el.innerHTML=Object.keys(PACKS).map(k=>{const l=packFilms(k);const tem=l.filter(x=>x.f);const v=tem.filter(x=>x.f.status==='visto').length;
@@ -770,7 +770,7 @@ function renderPack(){const k=S.packOpen;if(!k)return;const P=PACKS[k];const l=p
   <div class="pad" style="padding-top:28px"><p class="lab" style="margin:0 0 6px">Maratona</p><h2 style="margin:0 0 6px">${esc(P.nome)}</h2>
   <p class="note" style="margin:0 0 12px">${esc(P.desc)}</p>
   <div class="prog" style="margin:0 0 6px"><i style="width:${Math.round(v/l.length*100)}%"></i></div><p class="note" style="margin:0 0 18px"><b style="color:var(--ink,#fff)">${v} de ${l.length}</b> assistidos${prox?` · próximo: <b style="color:var(--blush)">${esc(prox.f.titulo)}</b>`:v===l.length?' · maratona completa! 🎉':''}</p>
-  ${falta?`<p class="note">${falta} filme${falta>1?'s':''} ainda não ${falta>1?'estão':'está'} na lista de vocês. </p><button class="btn rose" data-imp="${k}" type="button" style="width:100%;justify-content:center;margin:0 0 16px">Adicionar ${falta>1?`os ${falta} filmes que faltam`:'o filme que falta'} em Queremos ver</button>`:''}
+  ${falta?`<p class="note">${falta} filme${falta>1?'s':''} ainda não ${falta>1?'estão':'está'} na lista de vocês. </p><button class="btn rose" data-imp="${k}" type="button" style="width:100%;justify-content:center;margin:0 0 16px;white-space:normal;height:auto;min-height:48px;text-align:center">Adicionar ${falta>1?`os ${falta} que faltam`:'o que falta'}</button>`:''}
   <ol class="plist2">${l.map(x=>{const f=x.f;const st=!f?'falta':f.status==='visto'?'ok':x===prox?'prox':'';
     return`<li class="pi ${st}"><button type="button" ${f?`data-open="${esc(f.id)}"`:'disabled'}><span class="pn">${st==='ok'?'✓':x.i+1}</span><span class="pc">${f?poster(f,'w92'):''}</span><span class="pt"><b>${esc(f?f.titulo:x.t)}</b><small>${esc([f?.ano||x.y,f&&pubTxt(f),st==='ok'?'vimos':st==='prox'?'próximo':st==='falta'?'não está na lista':''].filter(Boolean).join(' · '))}</small></span></button></li>`}).join('')}</ol>
   <div class="row" style="margin:10px 0 30px"><button class="btn" data-close type="button" style="width:100%;justify-content:center">Fechar</button></div></div>`}
@@ -906,7 +906,7 @@ init();
 }
 
 /* atualização automática: se a versão publicada for outra, recarrega sozinho */
-const BUILD='b1796869778';
+const BUILD='b1796869974';
 (()=>{const check=async()=>{try{const t=await(await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
     const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!S.open&&!document.querySelector('.ov.on'))location.replace(location.pathname+'?u='+m[1])}catch(_){}};
   setTimeout(check,1500);setInterval(check,5*60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
