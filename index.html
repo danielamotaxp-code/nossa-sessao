@@ -747,6 +747,24 @@ async function importOld(){
 }
 document.addEventListener('click',e=>{if(e.target.closest('#importOld'))importOld()});
 
+
+/* pacotes de filmes para a lista do casal (link ?importar=<nome>) */
+const PACKS={doomsday:{nome:'Rumo a Vingadores: Doomsday',filmes:[['X-Men',2000],['X2',2003],['Captain America: The First Avenger',2011],['The Avengers',2012],['Avengers: Infinity War',2018],['Avengers: Endgame',2019],['Shang-Chi and the Legend of the Ten Rings',2021],['Spider-Man: No Way Home',2021],['Doctor Strange in the Multiverse of Madness',2022],['Black Panther: Wakanda Forever',2022],['Deadpool & Wolverine',2024],['Captain America: Brave New World',2025],['Thunderbolts*',2025],['The Fantastic Four: First Steps',2025]]}};
+async function importPack(k){
+  const P=PACKS[k];if(S.busy)return;S.busy=true;toast(`Adicionando ${P.filmes.length} filmes…`);let n=0,ja=0;const falhou=[];const base=Date.now();
+  try{await loadAll();
+    for(let i=0;i<P.filmes.length;i++){const[t,y]=P.filmes[i];
+      try{const r=await tmdb('/search/movie',{query:t,year:y,language:'pt-BR'});const hit=(r.results||[]).find(x=>(x.release_date||'').startsWith(String(y)))||(r.results||[])[0];
+        if(!hit){falhou.push(t);continue}
+        if([...S.films.values()].some(x=>x.tmdb_id===hit.id&&kindOf(x)==='filme'&&!x.dono)){ja++;continue}
+        const d=await details(hit.id,'filme');const em=new Date(base-i*1000).toISOString();
+        const{error}=await sb.from('filmes').insert({...d,dono:null,status:'quero',added_by:S.user.id,added_at:em,visto_em:null});if(error)throw error;n++;
+      }catch(e){console.error(e);falhou.push(t)}}
+    S.kind='filme';S.tab='quero';S.hi=0;S.heroKey='';S.ribbonKey='';await loadAll();window.scrollTo({top:0});
+    toast(`${n} filmes adicionados em Queremos ver`+(ja?` · ${ja} já estavam`:'')+(falhou.length?` · não achei: ${falhou.join(', ')}`:''));
+  }catch(e){fail(e)}finally{S.busy=false}
+}
+
 /* dados */
 async function loadAll(){
   const[f,a,p]=await Promise.all([sb.from('filmes').select('*'),sb.from('avaliacoes').select('*'),sb.from('perfis').select('*')]);
@@ -765,7 +783,7 @@ async function enter(user){
   $('#auth').hidden=true;$('#app').hidden=false;
   try{await sb.from('perfis').upsert({id:user.id,nome:user.user_metadata?.nome||user.email.split('@')[0]},{onConflict:'id',ignoreDuplicates:true})}catch(e){}
   try{await loadAll()}catch(e){console.error(e);$('#status').textContent='Não consegui carregar os filmes. Confira se o banco foi criado (supabase.sql).'}
-  if(/[?&]importar/.test(location.search)){history.replaceState(null,'',location.pathname);importOld()}
+  {const m=location.search.match(/[?&]importar=?([a-z]*)/);if(m){history.replaceState(null,'',location.pathname);if(PACKS[m[1]])importPack(m[1]);else importOld()}}
   if(!channel)channel=sb.channel('nossa-sessao').on('postgres_changes',{event:'*',schema:'public',table:'filmes'},reload).on('postgres_changes',{event:'*',schema:'public',table:'avaliacoes'},reload).on('postgres_changes',{event:'*',schema:'public',table:'cards'},reload).on('postgres_changes',{event:'*',schema:'public',table:'episodios'},reload).on('postgres_changes',{event:'*',schema:'public',table:'perfis'},reload).subscribe();
 }
 function showAuth(){S.user=null;$('#app').hidden=true;$('#auth').hidden=false;setMode(false)}
@@ -862,7 +880,7 @@ init();
 }
 
 /* atualização automática: se a versão publicada for outra, recarrega sozinho */
-const BUILD='b1795324932';
+const BUILD='b1796869506';
 (()=>{const check=async()=>{try{const t=await(await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
     const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!S.open&&!document.querySelector('.ov.on'))location.replace(location.pathname+'?u='+m[1])}catch(_){}};
   setTimeout(check,1500);setInterval(check,5*60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
