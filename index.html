@@ -100,6 +100,12 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .pgrp{margin-bottom:14px}.plist{display:flex;flex-wrap:wrap;gap:12px}.pv{display:flex;flex-direction:column;align-items:center;gap:5px;width:64px;text-align:center}.pv img{width:52px;height:52px;border-radius:13px;box-shadow:0 6px 16px -6px #000;border:1px solid #ffffff22}.pv small{font-size:11px;line-height:1.2;color:var(--mute)}
 .gbar{padding:0 clamp(18px,3.4vw,38px) 18px}.ghead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;font-weight:700;color:var(--blush)}.kind.mini2 button{padding:7px 12px;min-height:34px;font-size:13px}.gbar .chips{gap:8px}.gbar .chip{min-height:36px;padding:6px 12px;font-size:14px}
 .dhead{padding:0 clamp(18px,3.4vw,38px);margin:0 0 14px;font-weight:700;font-size:15px}
+.packbtn{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;column-gap:12px;row-gap:8px;align-items:center;width:100%;max-width:560px;margin:0 0 16px;padding:14px 16px;border-radius:18px;border:1px solid #ff4f7244;background:linear-gradient(120deg,#ff4f721f,#ffffff06)}
+.packbtn .pk{font-size:26px;grid-row:1/3}.packbtn .pt{display:flex;flex-direction:column;gap:2px}.packbtn .pt small{color:var(--mute);font-size:13px}.packbtn .car{font-size:24px;color:var(--mute)}.packbtn .pbar{grid-column:2/4;height:5px;border-radius:9px;background:#ffffff14;overflow:hidden}.packbtn .pbar i{display:block;height:100%;background:var(--rose)}
+.plist2{list-style:none;margin:0;padding:0;display:grid;gap:8px}.pi button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;padding:8px 10px;border-radius:14px;border:1px solid var(--line);background:#ffffff05}
+.pi .pn{width:30px;height:30px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;background:#ffffff12;color:var(--blush)}.pi .pc{width:40px;flex:none}.pi .pc .cover,.pi .pc img{border-radius:6px}.pi .pc img{width:40px;height:60px;object-fit:cover;display:block}
+.pi .pt{display:flex;flex-direction:column;gap:2px;min-width:0}.pi .pt b{font-weight:700;line-height:1.25}.pi .pt small{color:var(--mute);font-size:12.5px}
+.pi.ok .pn{background:#4fd1a033;color:#b8f5dc}.pi.ok .pt b{color:var(--mute)}.pi.prox button{border-color:var(--rose);background:#ff4f7214}.pi.prox .pn{background:var(--rose);color:#fff}.pi.falta button{opacity:.5;cursor:default}
 .mrow{margin-bottom:4px}.mlab{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;color:var(--blush);margin-top:6px}.mlab em{font-style:normal;color:var(--mute);font-weight:600;font-size:13px}.mrow .marq{padding:10px 0 16px}
 .marq{overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);padding:16px 0 22px}
 .track{display:flex;gap:16px;width:max-content;will-change:transform;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
@@ -342,6 +348,7 @@ footer a{color:var(--blush)}
 
 <main class="wrap">
   <p class="note" id="status">Carregando…</p>
+  <div id="packs"></div>
   <div class="kind subk" id="subk" role="tablist" hidden><button type="button" data-sub="quero">Quero ver<i id="s-quero"></i></button><button type="button" data-sub="visto">Assistidos<i id="s-visto"></i></button><button type="button" data-sub="avaliar">Avaliar<i id="s-avaliar"></i></button></div>
   <section class="grid" id="grid" aria-live="polite"></section>
   <footer>Dados e imagens de filmes: <a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a>. Este app usa a API do TMDB, mas não é endossado nem certificado pelo TMDB.</footer>
@@ -357,6 +364,7 @@ footer a{color:var(--blush)}
   <div class="row pad" style="margin-top:0"><button class="btn" data-close type="button" style="width:100%;justify-content:center">Fechar</button></div>
 </div></div>
 
+<div class="ov" id="ovPack" role="dialog" aria-modal="true"><div class="sheet" id="pack"></div></div>
 <div class="ov" id="ovDet" role="dialog" aria-modal="true"><div class="sheet" id="det"></div></div>
 <div class="toast" id="toast" role="status"></div>
 
@@ -490,7 +498,7 @@ function renderDuo(){
   $('#menuWho').textContent=S.user?`Conectada como ${S.user.email}`:'';
 }
 function renderKind(){for(const b of document.querySelectorAll('[data-kind]'))b.setAttribute('aria-selected',b.dataset.kind===S.kind);const c={filme:0,serie:0};for(const f of S.films.values())c[kindOf(f)]++;$('#k-filme').textContent=c.filme;$('#k-serie').textContent=c.serie;$('#addBtn span').textContent=S.kind==='serie'?'Adicionar série':'Adicionar filme';$('#q').placeholder=`Buscar ${S.kind==='serie'?'séries':'filmes'} na lista…`}
-function render(){renderKind();
+function render(){renderKind();renderPacks();if(S.packOpen&&!S.open)renderPack();
   {const pu=tabUid();$('#subk').hidden=!pu;if(pu){const l=pessoal(pu),v=l.filter(f=>f.status==='visto');$('#s-quero').textContent=l.length-v.length;$('#s-visto').textContent=v.length;$('#s-avaliar').textContent=v.filter(f=>!val(mine(f.id))).length;for(const b of document.querySelectorAll('[data-sub]'))b.setAttribute('aria-selected',b.dataset.sub===S.sub)}}
   const all=mine_kind();const vistos=all.filter(f=>f.status==='visto');
   $('#n-quero').textContent=all.length-vistos.length;$('#n-visto').textContent=vistos.length;$('#n-avaliar').textContent=vistos.filter(f=>!val(mine(f.id))).length;
@@ -548,7 +556,7 @@ function renderDet(){
   <div class="row" style="margin-top:30px"><button class="btn" data-close type="button" style="width:100%;justify-content:center">Fechar</button></div>
   </div></div>`;
 }
-function closeAll(){document.querySelectorAll('.ov').forEach(o=>o.classList.remove('on'));S.open=null;document.body.style.overflow='';if(S.paused)pause(false)}
+function closeAll(){if(S.packOpen&&$('#ovDet').classList.contains('on')){$('#ovDet').classList.remove('on');S.open=null;renderPack();return}S.packOpen=null;document.querySelectorAll('.ov').forEach(o=>o.classList.remove('on'));S.open=null;document.body.style.overflow='';if(S.paused)pause(false)}
 
 /* gravações */
 function fail(e){console.error(e);toast(/fetch|network/i.test(e?.message||'')?'Sem internet agora. Tente de novo.':'Não deu para salvar. Tente de novo.')}
@@ -749,7 +757,25 @@ document.addEventListener('click',e=>{if(e.target.closest('#importOld'))importOl
 
 
 /* pacotes de filmes para a lista do casal (link ?importar=<nome>) */
-const PACKS={doomsday:{nome:'Rumo a Vingadores: Doomsday',filmes:[['X-Men',2000],['X2',2003],['Captain America: The First Avenger',2011],['The Avengers',2012],['Avengers: Infinity War',2018],['Avengers: Endgame',2019],['Shang-Chi and the Legend of the Ten Rings',2021],['Spider-Man: No Way Home',2021],['Doctor Strange in the Multiverse of Madness',2022],['Black Panther: Wakanda Forever',2022],['Deadpool & Wolverine',2024],['Captain America: Brave New World',2025],['Thunderbolts*',2025],['The Fantastic Four: First Steps',2025]]}};
+const PACKS={doomsday:{nome:'Rumo a Vingadores: Doomsday',curto:'Maratona Doomsday',desc:'Os filmes que o Disney+ indica ver antes de Vingadores: Doomsday, em ordem de lançamento.',filmes:[['X-Men',2000],['X2',2003],['Captain America: The First Avenger',2011],['The Avengers',2012],['Avengers: Infinity War',2018],['Avengers: Endgame',2019],['Shang-Chi and the Legend of the Ten Rings',2021],['Spider-Man: No Way Home',2021],['Doctor Strange in the Multiverse of Madness',2022],['Black Panther: Wakanda Forever',2022],['Deadpool & Wolverine',2024],['Captain America: Brave New World',2025],['Thunderbolts*',2025],['The Fantastic Four: First Steps',2025]]}};
+
+/* maratonas: os filmes de um pacote, na ordem certa */
+const packFilms=k=>PACKS[k].filmes.map(([t,y],i)=>({i,t,y,f:[...S.films.values()].find(f=>!f.dono&&kindOf(f)==='filme'&&norm(f.original||f.titulo)===norm(t)&&Math.abs((f.ano||0)-y)<=1)}));
+function renderPacks(){const el=$('#packs');if(!el)return;
+  if(tabUid()||S.kind!=='filme'){el.innerHTML='';return}
+  el.innerHTML=Object.keys(PACKS).map(k=>{const l=packFilms(k);const tem=l.filter(x=>x.f);if(!tem.length)return'';const v=tem.filter(x=>x.f.status==='visto').length;
+    return`<button type="button" class="packbtn" data-pack="${k}"><span class="pk">🎬</span><span class="pt"><b>${esc(PACKS[k].curto)}</b><small>${v} de ${l.length} assistidos · na ordem certa</small></span><span class="pbar"><i style="width:${Math.round(v/l.length*100)}%"></i></span><span class="car">›</span></button>`}).join('')}
+function renderPack(){const k=S.packOpen;if(!k)return;const P=PACKS[k];const l=packFilms(k);const v=l.filter(x=>x.f?.status==='visto').length;const prox=l.find(x=>x.f&&x.f.status!=='visto');const falta=l.filter(x=>!x.f).length;
+  $('#pack').innerHTML=`<button class="x" data-close aria-label="Fechar">×</button>
+  <div class="pad" style="padding-top:28px"><p class="lab" style="margin:0 0 6px">Maratona</p><h2 style="margin:0 0 6px">${esc(P.nome)}</h2>
+  <p class="note" style="margin:0 0 12px">${esc(P.desc)}</p>
+  <div class="prog" style="margin:0 0 6px"><i style="width:${Math.round(v/l.length*100)}%"></i></div><p class="note" style="margin:0 0 18px"><b style="color:var(--ink,#fff)">${v} de ${l.length}</b> assistidos${prox?` · próximo: <b style="color:var(--blush)">${esc(prox.f.titulo)}</b>`:v===l.length?' · maratona completa! 🎉':''}</p>
+  ${falta?`<p class="note">${falta} filme${falta>1?'s':''} ainda não ${falta>1?'estão':'está'} na lista de vocês. <a href="?importar=${k}" style="color:var(--blush)">Adicionar o que falta</a></p>`:''}
+  <ol class="plist2">${l.map(x=>{const f=x.f;const st=!f?'falta':f.status==='visto'?'ok':x===prox?'prox':'';
+    return`<li class="pi ${st}"><button type="button" ${f?`data-open="${esc(f.id)}"`:'disabled'}><span class="pn">${st==='ok'?'✓':x.i+1}</span><span class="pc">${f?poster(f,'w92'):''}</span><span class="pt"><b>${esc(f?f.titulo:x.t)}</b><small>${esc([f?.ano||x.y,f&&pubTxt(f),st==='ok'?'vimos':st==='prox'?'próximo':st==='falta'?'não está na lista':''].filter(Boolean).join(' · '))}</small></span></button></li>`}).join('')}</ol>
+  <div class="row" style="margin:10px 0 30px"><button class="btn" data-close type="button" style="width:100%;justify-content:center">Fechar</button></div></div>`}
+function openPack(k){S.packOpen=k;renderPack();$('#ovPack').classList.add('on');$('#ovPack').scrollTop=0;document.body.style.overflow='hidden';pause(true)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pack]');if(b){openPack(b.dataset.pack);return}const o=e.target.closest('#pack [data-open]');if(o){openDet(o.dataset.open)}});
 async function importPack(k){
   const P=PACKS[k];if(S.busy)return;S.busy=true;toast(`Adicionando ${P.filmes.length} filmes…`);let n=0,ja=0;const falhou=[];const base=Date.now();
   try{await loadAll();
@@ -880,7 +906,7 @@ init();
 }
 
 /* atualização automática: se a versão publicada for outra, recarrega sozinho */
-const BUILD='b1796869506';
+const BUILD='b1796869587';
 (()=>{const check=async()=>{try{const t=await(await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();
     const m=t.match(/const BUILD='([^']+)'/);if(m&&m[1]!==BUILD&&!S.open&&!document.querySelector('.ov.on'))location.replace(location.pathname+'?u='+m[1])}catch(_){}};
   setTimeout(check,1500);setInterval(check,5*60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
